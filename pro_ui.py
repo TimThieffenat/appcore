@@ -171,5 +171,8 @@ class ProGate(QStackedWidget):
 def gate(page_class: type, wall_class: type) -> type:
     """The class to put in pages() for a page reserved to Pro: `wall_class()`
     is shown until Pro is bought, then `page_class()`."""
+    # staticmethod: `wall_class` may be a functools.partial (a wall that takes
+    # arguments), and since Python 3.14 a partial stored in a class is bound like
+    # a method (self.WALL() would pass the gate as one more argument)
     return type(page_class.__name__ + "Pro", (ProGate,),
-                {"PAGE": page_class, "WALL": wall_class})
+                {"PAGE": staticmethod(page_class), "WALL": staticmethod(wall_class)})

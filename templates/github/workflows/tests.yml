@@ -1,0 +1,52 @@
+# Checks the app at every push (base file, the same for every app): the tests of
+# the base and of the app, the translations, then every page opened off screen in
+# both themes and every language (the same checks as appcore\tools\smoke_test.bat).
+# The screenshots and the log are kept 7 days in the run's "Artifacts".
+# APPCORE_TOKEN: only if the base (appcore/ submodule) is in a private repository.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          token: ${{ secrets.APPCORE_TOKEN || github.token }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"   # the version in the phone's APK
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Tests of the base
+        run: python -m unittest discover -s appcore/tests -t .
+
+      - name: Tests of the app
+        if: hashFiles('tests/test_*.py') != ''
+        run: python -m unittest discover tests
+
+      - name: Translations
+        run: python appcore/tools/i18n_check.py
+
+      - name: Every page, off screen
+        run: python appcore/tools/smoke_test.py
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke
+          path: build/smoke
+          retention-days: 7

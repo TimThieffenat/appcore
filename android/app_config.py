@@ -36,8 +36,17 @@ def _permission(name: str) -> str:
 # Google library brought by Billing pulls 1.1.0, flagged as outdated by the Play
 # Console; asking for it here makes Gradle take this newer one (it keeps the
 # highest).
+# kotlin-stdlib-jdk7 / -jdk8: androidx.fragment 1.6 brings kotlin-stdlib 1.8.20,
+# which contains the classes of these two libraries, while an older library
+# still brings them in 1.6.21: Gradle then stops on "Duplicate class
+# kotlin.collections.jdk8… / kotlin.internal.jdk7…" (checkDuplicateClasses).
+# Asked for in the same version as kotlin-stdlib, they are the empty ones
+# (since Kotlin 1.8 they are only there for alignment): no duplicate left.
+KOTLIN_STDLIB = "1.8.20"
 BILLING_DEPENDENCIES = ("com.android.billingclient:billing:8.3.0",
-                        "androidx.fragment:fragment:1.6.2")
+                        "androidx.fragment:fragment:1.6.2",
+                        f"org.jetbrains.kotlin:kotlin-stdlib-jdk7:{KOTLIN_STDLIB}",
+                        f"org.jetbrains.kotlin:kotlin-stdlib-jdk8:{KOTLIN_STDLIB}")
 BILLING_PERMISSIONS = ("com.android.vending.BILLING", "ACCESS_NETWORK_STATE")
 
 

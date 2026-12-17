@@ -158,19 +158,30 @@ class MainWindow(QMainWindow):
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         if not self.portrait:
-            self._fit_rail()
+            self._fit_rail(event.size().height())
 
-    def _fit_rail(self) -> None:
+    def _fit_rail(self, window_height: int) -> None:
         """The rail buttons share the screen height: every page stays
-        visible from a small phone to a desktop."""
+        visible from a small phone to a desktop. The height is the window's
+        new one: the rail itself is only laid out after this event, and its
+        former height made buttons too tall, which then overlapped."""
         count = len(self.buttons)
-        available = self.rail.height() - 8 - (count - 1)
+        if not count:
+            return
+        available = window_height - 8 - (count - 1)
         biggest = BIG_BUTTON_MAX if count <= FEW_PAGES else BUTTON_MAX
-        height = int(max(BUTTON_MIN, min(biggest, available / max(1, count))))
-        icon = 16 if height < 37 else 18 if height < 41 else 20 if height < 46 else \
-            22 if height < 54 else 24
-        style = Qt.ToolButtonStyle.ToolButtonTextUnderIcon if height >= 33 \
-            else Qt.ToolButtonStyle.ToolButtonIconOnly
+        height = int(max(BUTTON_MIN, min(biggest, available / count)))
+        # the biggest icon that leaves room for the label under it (measured:
+        # it depends on the phone's font); none fits: the icons alone
+        style = Qt.ToolButtonStyle.ToolButtonTextUnderIcon
+        probe = self.buttons[0][0]
+        probe.setToolButtonStyle(style)
+        for icon in (24, 22, 20, 18, 16, 14):
+            probe.setIconSize(QSize(icon, icon))
+            if probe.sizeHint().height() <= height:
+                break
+        else:
+            icon, style = 20, Qt.ToolButtonStyle.ToolButtonIconOnly
         for button, _ in self.buttons:
             button.setFixedSize(RAIL_WIDTH - 12, height)
             button.setIconSize(QSize(icon, icon))

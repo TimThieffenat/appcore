@@ -13,7 +13,7 @@ serves every app.
 | Module | Role |
 |---|---|
 | `boot.py` | start-up: error report installed first, language, symbols font, theme, window, rebuilt when the language changes, data taken over from a former name |
-| `main_window.py` | the window: icon rail on the left (size adjusted to the screen) or, in portrait, navigation bar at the bottom with the home page standing out; pause / resume in the background (Android), Back key (to the home page) |
+| `main_window.py` | the window: icon rail on the left (buttons and icons sized to the screen height so that icon and label always fit) or, in portrait, navigation bar at the bottom with the home page standing out; pause / resume in the background (Android), Back key (to the home page) |
 | `page_settings.py` | the Settings page: the Pro version and its unlock code, language, theme, note names, instrument, error report; each app adds its own rows |
 | `pro.py`, `pro_ui.py`, `bridge.py` | the paid Pro version (`PRO_PRODUCT`): one-time Google Play purchase checked at start-up and on return, unlock code for Google Play's reviewers, purchase buttons, pages reserved to Pro (wall, gold padlock); the file bridge with the Java side |
 | `app.py` | what the base knows about the app: the constants of its `app_info.py` (with their default values) |
@@ -21,7 +21,7 @@ serves every app.
 | `crash_report.py` | the app's log and error report (Python errors, native crashes, Android exit reasons), sent by email in one gesture |
 | `style.py` | light (pastel) and dark (neon) themes, following the phone; an app adds its own style sheet |
 | `icons.py` | icons drawn in code (rail, cards); an app registers its own |
-| `ui_common.py`, `touch_combo.py`, `touch_input.py` | touch interface tools: finger-friendly drop-down lists, fields with "Done", scrolling rows, panels |
+| `ui_common.py`, `touch_combo.py`, `touch_input.py` | touch interface tools: finger-friendly drop-down lists (with a drawn chevron), number fields with "Done" and a − / + on each side, scrolling rows that show where they scroll (`tool_strip`; `strip_row` keeps Play and panel buttons out of the scrolling part), panels |
 | `sound.py`, `audio_player.py`, `guitar_synth.py`, `sounds/` | sound: recorded steel and nylon guitars, synthesised soft keys, mixing, playback with highlighting, cache |
 | `music_theory.py`, `chord_shapes.py` | notes, degrees, scales, chords, tunings, Do Ré Mi / C D E; playable guitar chord shapes (no Qt) |
 | `symbol_font.py`, `symbol_font_data.py` | built-in symbols font (♭ ♯ → ✓ ★…): never empty boxes |
@@ -113,7 +113,10 @@ MyApp/
   draws on a 24 × 24 grid with the pen already set.
 - **Style sheet**: `QSS` in `main.py` (or `style.add_qss()`), with the
   theme's colours in braces (`{accent_text}`, `{pink_soft}`, `{gold}`…,
-  see `THEMES` in `style.py`) and the sheet's own braces doubled.
+  see `THEMES` in `style.py`) and the sheet's own braces doubled. Button
+  names: `toggle` (bordered, turquoise when checked), `flat` (text button
+  that closes or cancels), `danger` (text button that removes or deletes,
+  red: `{danger_text}`). Pink is kept for the music (root note, what plays).
 - **Extending a base module**: an app can keep a module of the same name
   that takes the base's one and adds its tools, for example RiffFinder's
   `ui_common.py` (capo, tuning, left-handed) or PerfectPitch's `sound.py`

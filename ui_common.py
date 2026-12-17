@@ -6,8 +6,8 @@ An app can extend this module in its own ui_common.py
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSettings, QSize, Qt
-from PySide6.QtGui import QGuiApplication, QPainter
+from PySide6.QtCore import QPointF, QSettings, QSize, Qt
+from PySide6.QtGui import QColor, QGuiApplication, QLinearGradient, QPainter, QPen
 from PySide6.QtWidgets import (
     QAbstractScrollArea,
     QComboBox,
@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 from appcore import i18n
 from appcore import music_theory as mt
 from appcore.i18n import tr
+from appcore.style import current_palette
 from appcore.touch_combo import TouchComboBox
 from appcore.touch_input import TouchLineEdit, TouchSpinBox
 
@@ -97,6 +98,9 @@ def combo(items: list | None = None, chars: int = 8, min_width: int = 0) -> QCom
     box = TouchComboBox()   # the same menu everywhere (see touch_combo)
     box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
     box.setMinimumContentsLength(chars)
+    # no icon in these lists: the room this policy keeps for one (20 px) would
+    # be lost; the chevron takes its place in the right padding (style.py)
+    box.setIconSize(QSize(1, 1))
     if items:
         box.addItems(items)
     if min_width:
@@ -173,6 +177,25 @@ class ToolStrip(QScrollArea):
         self.setWidget(content)
         self.viewport().setAutoFillBackground(False)
         enable_touch_scroll(self)
+        # which side still has controls out of sight (nothing else says the row scrolls)
+        self.more_left, self.more_right = _StripEdge(self, False), _StripEdge(self, True)
+        bar = self.horizontalScrollBar()
+        bar.valueChanged.connect(self._show_edges)
+        bar.rangeChanged.connect(self._show_edges)
+
+    def _show_edges(self, *_) -> None:
+        bar = self.horizontalScrollBar()
+        self.more_left.setVisible(bar.value() > bar.minimum())
+        self.more_right.setVisible(bar.value() < bar.maximum())
+        self.more_left.setGeometry(0, 0, _StripEdge.WIDTH, self.height())
+        self.more_right.setGeometry(self.width() - _StripEdge.WIDTH, 0,
+                                    _StripEdge.WIDTH, self.height())
+        self.more_left.raise_()
+        self.more_right.raise_()
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._show_edges()
 
     def sizeHint(self) -> QSize:
         hint = self.widget().sizeHint()
@@ -191,8 +214,52 @@ class ToolStrip(QScrollArea):
         bar.setValue(bar.value() - delta)
 
 
+class _StripEdge(QWidget):
+    """Edge of a ToolStrip with more controls beyond it: the row fades into
+    the page and a chevron points to what is left (drawn, not a character:
+    no font to miss it). Touches go through to the row."""
+    WIDTH = 26
+
+    def __init__(self, strip: QWidget, right: bool) -> None:
+        super().__init__(strip)
+        self.right = right
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.hide()
+
+    def paintEvent(self, event) -> None:
+        pal = current_palette()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if not self.right:     # drawn for the right edge, mirrored for the left one
+            p.translate(self.width(), 0)
+            p.scale(-1, 1)
+        fade = QLinearGradient(0, 0, self.width(), 0)
+        clear = QColor(pal["bg"])
+        clear.setAlpha(0)
+        fade.setColorAt(0.0, clear)
+        fade.setColorAt(0.55, QColor(pal["bg"]))
+        p.fillRect(self.rect(), fade)
+        x, y = self.width() - 9.0, self.height() / 2
+        p.setPen(QPen(QColor(pal["muted"]), 2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
+                      Qt.PenJoinStyle.RoundJoin))
+        p.drawPolyline([QPointF(x, y - 5), QPointF(x + 5, y), QPointF(x, y + 5)])
+        p.end()
+
+
 def tool_strip(row: QHBoxLayout) -> ToolStrip:
     return ToolStrip(row)
+
+
+def strip_row(row: QHBoxLayout, *pinned: QWidget) -> QHBoxLayout:
+    """A page's top row: the controls of `row` in a ToolStrip (it scrolls when the
+    screen is too narrow) and, after it, the `pinned` ones, which never leave the
+    screen: Play, and what opens a panel."""
+    line = QHBoxLayout()
+    line.setSpacing(6)
+    line.addWidget(ToolStrip(row), 1)
+    for widget in pinned:
+        line.addWidget(widget)
+    return line
 
 
 def page_margins(layout) -> None:

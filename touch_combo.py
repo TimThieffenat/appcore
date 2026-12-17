@@ -19,8 +19,8 @@ from __future__ import annotations
 
 import time
 
-from PySide6.QtCore import QEvent, QObject, QPoint, Qt
-from PySide6.QtGui import QColor, QGuiApplication, QPainter
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, Qt
+from PySide6.QtGui import QColor, QGuiApplication, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
@@ -88,6 +88,21 @@ class TouchComboBox(QComboBox):
 
     def wheelEvent(self, event) -> None:
         event.ignore()   # the wheel scrolls the page, not the value
+
+    def paintEvent(self, event) -> None:
+        """The box, then a chevron on its right: it says "this opens a list"
+        (drawn, not a character: no font to miss it)."""
+        super().paintEvent(event)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        color = self.palette().color(
+            QPalette.ColorGroup.Normal if self.isEnabled() else QPalette.ColorGroup.Disabled,
+            QPalette.ColorRole.PlaceholderText)
+        p.setPen(QPen(color, 1.8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
+                      Qt.PenJoinStyle.RoundJoin))
+        x, y = self.width() - 14.0, self.height() / 2 - 1.5
+        p.drawPolyline([QPointF(x - 4, y), QPointF(x, y + 4), QPointF(x + 4, y)])
+        p.end()
 
     # --- List -------------------------------------------------------------------------------
     def showPopup(self) -> None:

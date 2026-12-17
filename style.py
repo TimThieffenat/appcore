@@ -5,7 +5,9 @@
 - system (default): the phone's or computer's, light or
   dark, and the app follows when it changes.
 
-Each theme defines the interface colours, those of the neck, gold
+Each theme defines the interface colours (accent: what is chosen or open;
+danger: what removes or deletes; pink: the music, i.e. the root note, licks
+and what is playing), those of the neck, gold
 (stars, XP), flame and ice, and those of the degrees (fill =
 the dot's fill, ink = colour of coloured text). Hand-drawn widgets
 read current_palette(). Sizes are designed for a phone in
@@ -28,7 +30,7 @@ QMainWindow, QStackedWidget, QWidget#page {{ background: {bg}; }}
 QFrame#rail {{ background: {surface}; border: none; border-right: 1px solid {border}; }}
 QToolButton#navButton {{
     background: transparent; color: {muted}; border: none; border-radius: 12px;
-    padding: 1px 2px; font-size: 11px;
+    padding: 0px 2px; font-size: 11px;
 }}
 QToolButton#navButton:hover {{ background: {hover}; color: {text}; }}
 QToolButton#navButton:checked {{ background: {accent_soft}; color: {accent_text}; font-weight: 600; }}
@@ -72,12 +74,15 @@ QPushButton#toggle {{
 }}
 QPushButton#toggle:hover {{ color: {text}; background: {hover}; }}
 QPushButton#toggle:checked {{
-    background: {pink_soft}; color: {pink_text}; border-color: {pink_border};
+    background: {accent_soft}; color: {accent_text}; border-color: {accent};
 }}
 
-QPushButton#flat {{ background: transparent; color: {pink_text}; padding: 4px 6px; }}
-
-QPushButton#flat:hover {{ background: {pink_soft}; }}
+/* Text buttons: "flat" closes or cancels, "danger" removes or deletes.
+   Pink is kept for the music: the root note, licks, what is playing. */
+QPushButton#flat {{ background: transparent; color: {muted}; padding: 4px 6px; }}
+QPushButton#flat:hover {{ background: {hover}; color: {text}; }}
+QPushButton#danger {{ background: transparent; color: {danger_text}; padding: 4px 6px; }}
+QPushButton#danger:hover {{ background: {danger_soft}; }}
 QPushButton:disabled {{ background: {surface}; color: {border_strong}; border-color: {border}; }}
 
 /* Panels (notes, rules, settings) */
@@ -95,9 +100,21 @@ QComboBox, QSpinBox, QLineEdit {{
 QSpinBox:hover, QSpinBox:focus,
 QLineEdit:hover, QLineEdit:focus {{ border-color: {accent}; }}
 
-/* Drop-down menus (touch_combo): the whole box is the button, no arrow,
-   no lingering highlight; the list opens in the centre, over a veil. */
-QComboBox {{ padding: 5px 10px; }}
+/* Number fields (touch_input): a minus on the left, a plus on the right, the
+   height of the field, drawn by TouchSpinBox (no arrow image) */
+QSpinBox {{ padding: 5px 0px; }}
+QSpinBox::up-button, QSpinBox::down-button {{
+    subcontrol-origin: border; width: 28px; height: 32px;
+    border: none; background: transparent;
+}}
+QSpinBox::up-button {{ subcontrol-position: center right; }}
+QSpinBox::down-button {{ subcontrol-position: center left; }}
+QSpinBox::up-arrow, QSpinBox::down-arrow {{ image: none; width: 0px; height: 0px; }}
+
+/* Drop-down menus (touch_combo): the whole box is the button, no arrow
+   button (TouchComboBox draws a chevron in the right padding), no lingering
+   highlight; the list opens in the centre, over a veil. */
+QComboBox {{ padding: 5px 22px 5px 9px; }}
 QComboBox::drop-down {{ width: 0px; border: none; }}
 QComboBox::down-arrow {{ image: none; width: 0px; height: 0px; }}
 QComboBox:disabled {{ color: {muted}; }}
@@ -165,6 +182,7 @@ THEMES = {
         accent="#4cbfb3", accent_soft="#dcf4f1", accent_soft_hover="#c8ede8",
         accent_text="#1c766d", seg_border="transparent",
         pink_soft="#fdecf2", pink_text="#b4446b", pink_border="#f5c6d5",
+        danger_soft="#fdebe8", danger_text="#b5351f", danger_border="#f2c1b8",
         own_soft="#f1edfd", own_text="#6550c2", own_border="#d8cff7",
         gold="#d99a1e", gold_soft="#fdf3dc", flame="#f0743c", ice="#5aa9e6",
         # Neck
@@ -190,6 +208,7 @@ THEMES = {
         accent="#14f1d9", accent_soft="#10292a", accent_soft_hover="#153637",
         accent_text="#14f1d9", seg_border="#14f1d9",
         pink_soft="#2a1220", pink_text="#ff5cb3", pink_border="#ff3ea5",
+        danger_soft="#2b1210", danger_text="#ff5a45", danger_border="#ff4a33",
         own_soft="#1d1530", own_text="#b585ff", own_border="#a970ff",
         gold="#ffd23f", gold_soft="#2a2410", flame="#ff7a1a", ice="#5ac8ff",
         # Neck

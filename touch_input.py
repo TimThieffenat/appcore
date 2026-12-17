@@ -13,9 +13,16 @@ Android reopens the keyboard of the focused field). Here:
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import QApplication, QLineEdit, QSpinBox, QWidget
+from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
+from PySide6.QtGui import QGuiApplication, QPainter, QPalette, QPen
+from PySide6.QtWidgets import (
+    QApplication,
+    QLineEdit,
+    QSpinBox,
+    QStyle,
+    QStyleOptionSpinBox,
+    QWidget,
+)
 
 _watching = False
 
@@ -72,12 +79,37 @@ class TouchSpinBox(QSpinBox):
         self.setKeyboardTracking(False)   # value taken at the end of input
         self.setInputMethodHints(Qt.InputMethodHint.ImhDigitsOnly
                                  | Qt.InputMethodHint.ImhNoPredictiveText)
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)   # between the − and the +
         _watch_keyboard()
 
     def keyPressEvent(self, event) -> None:
         super().keyPressEvent(event)
         if _is_enter(event):
             close_keyboard_later(self)
+
+    def paintEvent(self, event) -> None:
+        """The field, then its − and + (style.py places the two buttons; they
+        are drawn here, not characters: no font to miss them). A sign is dimmed
+        at the end of the range."""
+        super().paintEvent(event)
+        option = QStyleOptionSpinBox()
+        self.initStyleOption(option)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        group = QPalette.ColorGroup
+        for part, plus, usable in (
+                (QStyle.SubControl.SC_SpinBoxDown, False, self.value() > self.minimum()),
+                (QStyle.SubControl.SC_SpinBoxUp, True, self.value() < self.maximum())):
+            c = QRectF(self.style().subControlRect(QStyle.ComplexControl.CC_SpinBox,
+                                                   option, part, self)).center()
+            active = usable and self.isEnabled()
+            color = self.palette().color(group.Normal if active else group.Disabled,
+                                         QPalette.ColorRole.Text)
+            p.setPen(QPen(color, 2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            p.drawLine(QPointF(c.x() - 5, c.y()), QPointF(c.x() + 5, c.y()))
+            if plus:
+                p.drawLine(QPointF(c.x(), c.y() - 5), QPointF(c.x(), c.y() + 5))
+        p.end()
 
 
 class TouchLineEdit(QLineEdit):

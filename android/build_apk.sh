@@ -274,6 +274,11 @@ export APPCORE_EXPECTED_PERMISSIONS="$APP_LIBRARY_PERMISSIONS"
 # Google Play version closes at start-up (see android/p4a_hook.py)
 cp "$CORE/android/p4a_hook.py" "$BUILD/p4a_hook.py"
 export APPCORE_P4A_HOOK="$BUILD/p4a_hook.py"
+# The app's Android resources and manifest entries (home-screen widgets…), put
+# next to the hook, which adds them to the Android project (add_app_android)
+rm -rf "$BUILD/res" "$BUILD/application.xml"
+[ -d "$ROOT/android/res" ] && cp -r "$ROOT/android/res" "$BUILD/res"
+[ -f "$ROOT/android/application.xml" ] && cp "$ROOT/android/application.xml" "$BUILD/"
 # Removes unused Qt libraries and PySide6 modules (3D, Charts, QML…):
 # about 300 MB less once installed (see android/slim_bundle.py).
 # APPCORE_SLIM= (empty) to keep everything.

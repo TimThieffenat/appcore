@@ -144,7 +144,9 @@ MyApp/
   `bridge.request("reminder:update")` reaches `AppHooks.onCommand`, and the
   app's Java answers with `Bridge.put("section", json)` (read back by
   `bridge.state()`). Its Java libraries go in `GRADLE_DEPENDENCIES`, the
-  permissions they add in `LIBRARY_PERMISSIONS` (`app_info.py`).
+  permissions they add in `LIBRARY_PERMISSIONS` (`app_info.py`). Its Android
+  resources go in `android/res/`, its manifest entries (widgets, services…) in
+  `android/application.xml`, added inside `<application>`.
 - **Interface check**: the app's `tools/smoke_extra.py` adds its own
   tour (`prepare()`, `before_theme(theme)`, `tour(...)`,
   `tour_language(...)`, all optional, see `tools/smoke_test.py`).

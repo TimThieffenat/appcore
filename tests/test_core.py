@@ -197,6 +197,30 @@ class ProTests(unittest.TestCase):
         self.assertIn("static boolean onCommand", hooks)
 
 
+class P4aHookTests(unittest.TestCase):
+    """The app's own Android resources and manifest entries (p4a_hook.py)."""
+
+    def test_app_android_added_once(self) -> None:
+        import runpy
+        add = runpy.run_path(str(CORE / "android" / "p4a_hook.py"))["add_app_android"]
+        with tempfile.TemporaryDirectory() as folder:
+            dist, source = Path(folder) / "dist", Path(folder) / "app"
+            manifest = dist / "src" / "main" / "AndroidManifest.xml"
+            manifest.parent.mkdir(parents=True)
+            source.mkdir()
+            manifest.write_text("<manifest><application></application></manifest>",
+                                encoding="utf-8")
+            self.assertEqual(add(dist, source), [])      # an app without any
+            (source / "res" / "xml").mkdir(parents=True)
+            (source / "res" / "xml" / "widget.xml").write_text("<a/>", encoding="utf-8")
+            (source / "application.xml").write_text("<receiver/>", encoding="utf-8")
+            for _ in range(2):
+                add(dist, source)
+            self.assertEqual(manifest.read_text(encoding="utf-8"),
+                             "<manifest><application><receiver/></application></manifest>")
+            self.assertTrue((dist / "src/main/res/xml/widget.xml").is_file())
+
+
 class TranslationTests(unittest.TestCase):
     def test_every_core_text_is_translated(self) -> None:
         check = _tool("i18n_check")

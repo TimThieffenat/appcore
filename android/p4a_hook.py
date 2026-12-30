@@ -38,12 +38,17 @@ Multimedia came before Core, and the app closed on a black screen right at
 start-up (SIGSEGV in QJniEnvironment::getJniEnv). Each list is therefore
 put back in dependency order (ELF DT_NEEDED): a library always comes
 after those it needs, otherwise the original order is kept.
+
+Last, the app's own Android resources (android/res/) and manifest entries
+(android/application.xml: widgets, services…) are added to the project;
+build_apk.sh copies them next to this file.
 """
 
 from __future__ import annotations
 
 import os
 import re
+import shutil
 import struct
 from pathlib import Path
 
@@ -219,6 +224,27 @@ def add_lib_prefix(dist_dir: Path) -> list[str]:
     return changed
 
 
+def add_app_android(dist_dir: Path, source: Path) -> list[str]:
+    """Adds the app's res/ and application.xml (in `source`) to the project.
+    python-for-android writes the manifest and res/ anew at each build. Any
+    failure stops the build: the app would lack its widgets."""
+    changed = []
+    if (source / "res").is_dir():
+        shutil.copytree(source / "res", dist_dir / "src" / "main" / "res", dirs_exist_ok=True)
+        changed.append("res/")
+    entries = source / "application.xml"
+    if entries.is_file():
+        manifest = dist_dir / "src" / "main" / "AndroidManifest.xml"
+        head, end, tail = manifest.read_text(encoding="utf-8").rpartition("</application>")
+        if not end:
+            raise RuntimeError(f"</application> not found in {manifest}")
+        text = entries.read_text(encoding="utf-8")
+        if text not in head:
+            manifest.write_text(head + text + end + tail, encoding="utf-8")
+        changed.append("application.xml")
+    return changed
+
+
 def after_apk_build(toolchain) -> None:
     """Called by python-for-android, in the Android project folder."""
     try:
@@ -234,3 +260,6 @@ def after_apk_build(toolchain) -> None:
     ordered = order_libs(dist_dir)
     print("[APPCORE-PATCH] Qt's loading order:",
           " | ".join(ordered) if ordered else "already in dependency order", flush=True)
+    added = add_app_android(dist_dir, Path(__file__).resolve().parent)
+    print("[APPCORE-PATCH] The app's Android resources:",
+          ", ".join(added) if added else "none", flush=True)
